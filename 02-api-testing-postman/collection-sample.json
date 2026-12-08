@@ -1,0 +1,28 @@
+{
+  "info": {
+    "name": "E-Commerce API Smoke Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get Product List (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Response time is less than 500ms\", function () { pm.expect(pm.response.responseTime).to.be.below(500); });",
+              "pm.test(\"Products array is not empty\", function () { var jsonData = pm.response.json(); pm.expect(jsonData.items.length).to.be.above(0); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/v1/products?limit=10"
+      }
+    }
+  ]
+}
