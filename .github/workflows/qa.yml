@@ -15,7 +15,8 @@ jobs:
           node-version: 24
       - name: Run API and bot regression
         run: |
-          mkdir allure-results
+          mkdir -p allure-results
+          mkdir -p allure-results
           status=0
           for suite in api bot; do
             node --test --test-reporter=spec --test-reporter-destination=stdout \
@@ -54,9 +55,29 @@ jobs:
               path.unlink()
           print(counts)
           assert all(counts.get(s) for s in ['Checkout API','Telegram bot'])
+          results = [json.loads(p.read_text()) for p in pathlib.Path('allure-results').glob('*-result.json')]
+          total = len(results)
+          passed = sum(r['status']=='passed' for r in results)
+          pct = 100*passed/total
+          color = '#55dfb2' if passed == total else '#ffb454'
+          svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="760" height="156" viewBox="0 0 760 156">
+          <rect width="760" height="156" rx="16" fill="#111b2b"/>
+          <g font-family="Arial,sans-serif" fill="#f1f5fc">
+          <circle cx="80" cy="78" r="52" stroke="#354056" fill="none" stroke-width="9"/>
+          <circle cx="80" cy="78" r="52" stroke="{color}" fill="none" stroke-width="9" pathLength="100" stroke-dasharray="{pct} 100" transform="rotate(-90 80 78)"/>
+          <text x="80" y="86" text-anchor="middle" font-size="24" font-weight="bold">{pct:.0f}%</text>
+          <text x="164" y="49" fill="#a9bcd6" font-size="15" letter-spacing="2">ALLURE REPORT</text>
+          <text x="164" y="85" font-size="26" font-weight="bold">{passed} of {total} passed</text>
+          <text x="164" y="117" fill="#89bdff" font-size="17">View results →</text>"""
+          for y, label in [(61,'Checkout API'),(109,'Telegram bot')]:
+              n = counts[label]
+              ok = sum(r['status']=='passed' and r['labels'][0]['value']==label for r in results)
+              svg += f'<text x="440" y="{y}" font-size="18">{label}</text><text x="716" y="{y}" text-anchor="end" fill="{color}" font-size="18">{ok} / {n}</text>'
+          pathlib.Path('summary.svg').write_text(svg+'</g></svg>')
           PYTHON
           npx --yes --package=allure-commandline@2.32.0 allure generate allure-results --single-file --clean -o allure-report
           test -s allure-report/index.html
+          cp summary.svg allure-report/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -64,3 +85,20 @@ jobs:
           path: allure-report/index.html
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/upload-pages-artifact@v3
+        if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && hashFiles('allure-report/summary.svg') != ''
+        with:
+          path: allure-report
+  publish:
+    needs: regression
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
