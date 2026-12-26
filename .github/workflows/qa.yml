@@ -5,7 +5,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -13,4 +13,54 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test 04-automation/*.test.mjs
+      - name: Run API and bot regression
+        run: |
+          mkdir allure-results
+          status=0
+          for suite in api bot; do
+            node --test --test-reporter=spec --test-reporter-destination=stdout \
+              --test-reporter=junit --test-reporter-destination=allure-results/$suite.xml \
+              04-automation/$suite.test.mjs || status=1
+          done
+          exit "$status"
+      - name: Build standalone Allure report
+        if: always() && hashFiles('allure-results/*.xml') != ''
+        run: |
+          python3 - <<'PYTHON'
+          import json, pathlib, uuid, xml.etree.ElementTree as ET, time
+          counts = {}
+          for path in pathlib.Path('allure-results').glob('*.xml'):
+              suite = {'api': 'Checkout API', 'bot': 'Telegram bot'}[path.stem]
+              cases = ET.parse(path).findall('.//testcase')
+              counts[suite] = len(cases)
+              start = int(time.time()*1000) - sum(round(float(c.get('time',0))*1000) for c in cases)
+              for case in cases:
+                  name = case.get('name')
+                  status, details = 'passed', {}
+                  for tag, state in [('failure','failed'), ('error','broken'), ('skipped','skipped')]:
+                      node = case.find(tag)
+                      if node is not None:
+                          status = state
+                          details = dict(message=node.get('message',state), trace=''.join(node.itertext()))
+                          break
+                  uid = str(uuid.uuid4())
+                  stop = start + round(float(case.get('time',0))*1000)
+                  result = dict(uuid=uid, name=name, fullName=suite+'.'+name,
+                                historyId=suite+'.'+name, status=status, statusDetails=details,
+                                stage='finished', start=start, stop=stop,
+                                labels=[dict(name='suite',value=suite),dict(name='feature',value=suite)])
+                  path.with_name(uid+'-result.json').write_text(json.dumps(result))
+                  start = stop
+              path.unlink()
+          print(counts)
+          assert all(counts.get(s) for s in ['Checkout API','Telegram bot'])
+          PYTHON
+          npx --yes --package=allure-commandline@2.32.0 allure generate allure-results --single-file --clean -o allure-report
+          test -s allure-report/index.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Allure-Report
+          path: allure-report/index.html
+          if-no-files-found: error
+          retention-days: 30
