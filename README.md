@@ -13,6 +13,12 @@ For this demo, both codes should reduce a ₽1,000 order to ₽800. Removing cas
 | [22 API tests](04-automation/api.test.mjs) | Case, whitespace, rounding, amount limits, malformed JSON and routing |
 | [4 Telegram bot tests](04-automation/bot.test.mjs) | Retry, cancellation, chat isolation and unsupported updates |
 
+### 📊 Allure report
+
+[Open the latest runs](https://github.com/dmitry-tretyakov-qa/qa-portfolio/actions/workflows/qa.yml) → select a completed run → **Artifacts** → **Allure-Report**.
+
+Sign in to GitHub, unzip the download and open `index.html` in a browser. In **Suites**, choose **Checkout API** or **Telegram bot** to inspect individual results. Each run keeps its report for 30 days.
+
 ### Run locally
 
 From the repository root with Node.js 24+ installed
