@@ -1,38 +1,33 @@
-# Дмитрий Третьяков · QA Engineer
+## 🧪 QA Portfolio · Dmitry Tretyakov
 
-**Интернет-магазин**　 /　 Web · Mobile · REST API · SQL · Telegram
+[![Checkout regression](https://github.com/dmitry-tretyakov-qa/qa-portfolio/actions/workflows/qa.yml/badge.svg)](https://github.com/dmitry-tretyakov-qa/qa-portfolio/actions/workflows/qa.yml)　[Profile](https://github.com/dmitry-tretyakov-qa) · [Telegram](https://t.me/tretyakovdima)
 
-[![Checkout regression](https://github.com/dmitry-tretyakov-qa/qa-portfolio/actions/workflows/qa.yml/badge.svg)](https://github.com/dmitry-tretyakov-qa/qa-portfolio/actions/workflows/qa.yml)　[Профиль](https://github.com/dmitry-tretyakov-qa)　·　[Telegram](https://t.me/tretyakovdima)
+### From a checkout bug to 26 regression tests
 
-## Почему `SALE20` работает, а `sale20` ломает оформление заказа?
+In [BUG-01](01-test-documentation/bug-reports.md), entering `sale20` instead of `SALE20` caused a 500 response and left the checkout spinner running.
 
-В [BUG-01](01-test-documentation/bug-reports.md) покупатель вводит код строчными буквами. Сервер отвечает **500**, форма остаётся в состоянии загрузки. Для учебного стенда я выбрал однозначное правило — регистр и пробелы по краям не влияют на скидку.
+For this demo, both codes should reduce a ₽1,000 order to ₽800. Removing case normalization broke three tests, including a bot retry after a typo.
 
-| Риск | Что проверяю | Где посмотреть |
-|---|---|---|
-| Покупатель не может применить скидку | Для `sale20`, `SALE20` и ` Sale20 ` заказ на 1 000 ₽ стоит 800 ₽ | [API · 22 теста](04-automation/api.test.mjs) |
-| Сумма расходится на копейку | При 102 коп. скидка 20 коп., при 103 коп. — 21 коп. | [Расчёт скидки](04-automation/checkout.mjs) |
-| Бот путает диалоги | Начинаю ввод в одном чате, отправляю код из другого | [Telegram · 4 теста](04-automation/bot.test.mjs) |
+| Suite | Coverage |
+| --- | --- |
+| [22 API tests](04-automation/api.test.mjs) | Case, whitespace, rounding, amount limits, malformed JSON and routing |
+| [4 Telegram bot tests](04-automation/bot.test.mjs) | Retry, cancellation, chat isolation and unsupported updates |
 
-**Проверка регрессии.** В локальной копии убрал перевод кода в верхний регистр. Упали три теста — два варианта ввода в API и повторный ввод после опечатки в боте. С нормализацией проходят все 26.
+### Run locally
 
-### Запуск
-
-Из корня репозитория с Node.js 24+ без установки пакетов и токенов
+From the repository root with Node.js 24+ installed
 
 ```sh
 node --test 04-automation/*.test.mjs
 ```
 
-Это учебная модель. Тесты передают Request в обработчик и проверяют Response внутри процесса. [Бот](04-automation/bot.mjs) принимает объекты Telegram Update и формирует ответ для sendMessage. Сеть, реальный магазин, Telegram и поведение спиннера эти тесты не проверяют.
+The [checkout handler](04-automation/checkout.mjs) runs in memory. The [bot](04-automation/bot.mjs) converts mock Telegram updates into reply payloads. No network calls, packages or tokens are required.
 
-**Ручная проверка после исправления** — повторить ввод на мобильном экране, проверить итог и завершение загрузки. Затем подменить ответ на 500 через Charles и убедиться, что можно повторить попытку без потери корзины.
+**Manual follow-up** · On mobile, simulate a 500 response in Charles Proxy. Check that the spinner stops and the customer can retry without losing the cart or creating a duplicate order.
 
-## Другие примеры работ
+### 📂 Test artifacts
 
-| Материал | Что внутри |
-|---|---|
-| [Чек-лист Web и Mobile](01-test-documentation/checklist-ecommerce.md) | Авторизация, каталог, корзина и ожидаемые результаты |
-| [Баг-репорты](01-test-documentation/bug-reports.md) | Шаги воспроизведения, окружение и логи |
-| [Коллекция Postman](02-api-testing-postman/collection-sample.json) | GET каталога, статус, время ответа и товары. Нужен совместимый стенд с переменной `base_url` |
-| [PostgreSQL](03-sql-queries/queries.sql) | Заказы без позиций, расхождения сумм и отмены. Для сверки сумм предполагается, что скидки уже учтены в цене позиции |
+- [Web & mobile checklist](01-test-documentation/checklist-ecommerce.md) · Authentication, catalog and cart
+- [Bug reports](01-test-documentation/bug-reports.md) · Reproduction steps and logs
+- [Postman collection](02-api-testing-postman/collection-sample.json) · Catalog status, latency and response data. Set `base_url` to a compatible service.
+- [PostgreSQL queries](03-sql-queries/queries.sql) · Missing items, total mismatches and cancellations. The totals check assumes item prices include discounts.
