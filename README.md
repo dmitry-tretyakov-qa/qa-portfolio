@@ -29,6 +29,19 @@ The [checkout handler](04-automation/checkout.mjs) runs in memory. The [bot](04-
 
 **Manual follow-up** · On mobile, simulate a 500 response in Charles Proxy. Check that the spinner stops and the customer can retry without losing the cart or creating a duplicate order.
 
+### hh-assistant · Manual QA vacancy screening
+
+I adapted [Ollegro’s hh-assistant](https://github.com/Ollegro/hh-assistant) for my job search. The daily view combines hh.ru and Habr Career listings, separates roles that need manual review and tracks responses in SQLite. I review each application before sending it.
+
+**What I tested** · A high keyword score could put automation roles alongside manual QA jobs. I added a role filter and checked that it takes priority over the score.
+
+| Regression case | Expected result |
+| --- | --- |
+| Manual QA, QA Lead, Senior QA and QA Automation all score 99/100 | Only Manual QA appears in the daily shortlist |
+| Three sent events for two vacancies, one invitation | Two applications and a 50% invitation rate |
+
+[View both Python tests](05-hh-assistant/test_daily.py) · Passed locally against my customized build using an in-memory SQLite database. The tests require that build’s `hhassist.daily` module. This portfolio contains the tests only.
+
 ### 📂 Test artifacts
 
 - [Web & mobile checklist](01-test-documentation/checklist-ecommerce.md) · Authentication, catalog and cart
