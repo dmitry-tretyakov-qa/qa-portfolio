@@ -42,6 +42,14 @@ I adapted [Ollegro’s hh-assistant](https://github.com/Ollegro/hh-assistant) fo
 
 [View both Python tests](05-hh-assistant/test_daily.py) · Passed locally against my customized build using an in-memory SQLite database. The tests require that build’s `hhassist.daily` module. This portfolio contains the tests only.
 
+### qa-lab · Локальная QA-лаборатория с AI-помощником
+
+[**Открыть репозиторий qa-lab ↗**](https://github.com/dmitry-tretyakov-qa/qa-lab)
+
+Локальная песочница на macOS для автоматизации рутинных задач QA: генерация автотестов по спецификациям, разбор логов падений `pytest`, а также smoke-тесты REST API и PostgreSQL (`SELECT 1;`) в Docker.
+
+**Стек** · Python 3.12, `pytest`, `httpx`, `psycopg`, PostgreSQL 16, Docker (OrbStack), Ruff, OpenAI API / Ollama.
+
 ### 📂 Test artifacts
 
 - [Web & mobile checklist](01-test-documentation/checklist-ecommerce.md) · Authentication, catalog and cart
